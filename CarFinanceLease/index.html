@@ -1,0 +1,1062 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finance or Lease</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page:        #f9f9f7;
+    --surface:     #fcfcfb;
+    --ink:         #0b0b0b;
+    --ink-2:       #52514e;
+    --ink-muted:   #898781;
+    --hairline:    #e1e0d9;
+    --border:      rgba(11,11,11,0.10);
+    --accent:      #1c6b4d;
+    --accent-ink:  #ffffff;
+    --accent-soft: rgba(28,107,77,0.08);
+    --good:        #0ca30c;
+    --good-text:   #006300;
+    --warning:     #fab219;
+    --warning-text:#7a5200;
+    --critical:    #d03b3b;
+    --s1: #2a78d6;  /* Car value / vehicle price */
+    --s2: #eb6834;  /* Loan balance / interest   */
+    --s3: #1baf7a;  /* Sales tax                 */
+    --s4: #eda100;  /* Fees                      */
+    --s5: #e87ba4;  /* spare slot                */
+    --underwater:  rgba(208,59,59,0.13);
+    --shadow: 0 1px 2px rgba(11,11,11,0.04), 0 4px 16px rgba(11,11,11,0.04);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --page:        #0d0d0d;
+      --surface:     #1a1a19;
+      --ink:         #ffffff;
+      --ink-2:       #c3c2b7;
+      --ink-muted:   #898781;
+      --hairline:    #2c2c2a;
+      --border:      rgba(255,255,255,0.10);
+      --accent:      #46b98c;
+      --accent-ink:  #0d0d0d;
+      --accent-soft: rgba(70,185,140,0.12);
+      --good-text:   #0ca30c;
+      --warning-text:#fab219;
+      --critical:    #ef6a6a;
+      --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181;
+      --underwater:  rgba(239,106,106,0.16);
+      --shadow: none;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page:        #0d0d0d;
+    --surface:     #1a1a19;
+    --ink:         #ffffff;
+    --ink-2:       #c3c2b7;
+    --ink-muted:   #898781;
+    --hairline:    #2c2c2a;
+    --border:      rgba(255,255,255,0.10);
+    --accent:      #46b98c;
+    --accent-ink:  #0d0d0d;
+    --accent-soft: rgba(70,185,140,0.12);
+    --good-text:   #0ca30c;
+    --warning-text:#fab219;
+    --critical:    #ef6a6a;
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181;
+    --underwater:  rgba(239,106,106,0.16);
+    --shadow: none;
+  }
+
+  * { box-sizing: border-box; margin: 0; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    background: var(--page);
+    color: var(--ink);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+    padding-block: 28px 64px;
+    padding-inline: 20px;
+  }
+  .wrap { max-width: 1060px; margin: 0 auto; }
+
+  header.app { margin-bottom: 20px; }
+  header.app .titlerow { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  header.app h1 { font-size: 22px; font-weight: 650; letter-spacing: -0.01em; }
+  header.app .ver { font-size: 12.5px; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+  header.app p  { color: var(--ink-2); margin-top: 2px; max-width: 64ch; }
+
+  .grid { display: grid; grid-template-columns: 380px 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    padding: 20px;
+  }
+
+  /* ---------- mode switch: the two core functions ---------- */
+  .modebar {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    padding: 10px; margin-bottom: 20px;
+  }
+  .modebar button {
+    font: inherit; text-align: left; cursor: pointer;
+    display: grid; gap: 1px;
+    padding: 12px 14px;
+    background: var(--page); color: var(--ink);
+    border: 1px solid var(--hairline); border-radius: 8px;
+  }
+  .modebar button[aria-selected="true"] { border-color: var(--accent); background: var(--accent-soft); }
+  .modebar .m-k { font-size: 12px; font-weight: 650; letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink-muted); }
+  .modebar button[aria-selected="true"] .m-k { color: var(--accent); }
+  .modebar .m-v { font-size: 26px; font-weight: 650; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+  .modebar .m-s { font-size: 12.5px; color: var(--ink-2); }
+  @media (max-width: 480px) { .modebar { grid-template-columns: 1fr; } .modebar .m-v { font-size: 22px; } }
+
+  /* ---------- inputs ---------- */
+  fieldset { border: 0; padding: 0; margin: 0 0 20px; }
+  fieldset:last-child { margin-bottom: 0; }
+  legend {
+    font-size: 12px; font-weight: 650; letter-spacing: 0.07em;
+    text-transform: uppercase; color: var(--ink-muted);
+    padding: 0; margin-bottom: 10px;
+  }
+  .field { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+  .field label { color: var(--ink-2); font-size: 14px; }
+  .field input {
+    width: 122px; padding: 6px 9px;
+    font: inherit; font-variant-numeric: tabular-nums; text-align: right;
+    color: var(--ink); background: var(--page);
+    border: 1px solid var(--hairline); border-radius: 7px;
+  }
+  .field input:focus-visible, button:focus-visible, summary:focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 1px;
+  }
+  .field .unit { color: var(--ink-muted); font-size: 13px; margin-left: -6px; width: 44px; }
+
+  .seg { display: flex; background: var(--page); border: 1px solid var(--hairline); border-radius: 8px; padding: 3px; gap: 3px; margin-bottom: 10px; }
+  .seg button {
+    flex: 1; padding: 6px 4px; font: inherit; font-size: 13.5px; font-weight: 550;
+    color: var(--ink-2); background: transparent; border: 0; border-radius: 6px; cursor: pointer;
+  }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+  .seg-note { font-size: 12.5px; color: var(--ink-muted); margin: -4px 0 10px; }
+  .readout { font-size: 12.5px; color: var(--ink-2); margin: -2px 0 10px; font-variant-numeric: tabular-nums; }
+  .readout b { color: var(--ink); font-weight: 600; }
+  .readout.neg b { color: var(--critical); }
+  .readout.warn b { color: var(--warning-text); }
+  .readout.pos b { color: var(--good-text); }
+
+  details.adv { margin-top: 4px; }
+  details.adv summary {
+    cursor: pointer; font-size: 12.5px; color: var(--ink-muted);
+    margin-bottom: 10px; border-radius: 4px;
+  }
+  details.adv summary::marker { color: var(--ink-muted); }
+
+  /* ---------- results ---------- */
+  .results { display: grid; gap: 20px; align-content: start; }
+
+  .hero .eyebrow { font-size: 12px; font-weight: 650; letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink-muted); }
+  .hero .figure { font-size: 44px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.15; margin-top: 4px; }
+  .hero .binding { color: var(--ink-2); margin-top: 6px; max-width: 62ch; }
+  .hero .binding strong { color: var(--ink); font-weight: 600; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 13px; font-weight: 550; padding: 4px 10px; border-radius: 999px;
+    border: 1px solid var(--border); color: var(--ink-2); background: var(--page);
+  }
+  .chip.warn { color: var(--warning-text); border-color: var(--warning); }
+  .chip.crit { color: var(--critical); border-color: var(--critical); }
+  .chip.good { color: var(--good-text); border-color: var(--good); }
+
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .tile { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .tile .k { font-size: 12px; font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-muted); }
+  .tile .v { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .tile .s { font-size: 12.5px; color: var(--ink-2); margin-top: 1px; }
+
+  h2 { font-size: 15px; font-weight: 650; margin-bottom: 4px; }
+  .sub { font-size: 13px; color: var(--ink-muted); margin-bottom: 12px; max-width: 64ch; }
+
+  /* stacked bar */
+  .stack { position: relative; display: flex; gap: 2px; height: 34px; }
+  .stack .segbar { border-radius: 3px; min-width: 3px; cursor: default; }
+  .stack .segbar:first-child { border-top-left-radius: 6px; border-bottom-left-radius: 6px; }
+  .stack .segbar:last-child  { border-top-right-radius: 6px; border-bottom-right-radius: 6px; }
+
+  /* line chart */
+  .legendrow { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 8px; font-size: 13px; color: var(--ink-2); }
+  .legendrow span { display: inline-flex; align-items: center; gap: 6px; }
+  .swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; vertical-align: -1px; }
+  .swatch.line { height: 3px; border-radius: 2px; width: 16px; }
+  .chartbox { width: 100%; }
+  .chartbox svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
+  .ax-text { fill: var(--ink-muted); font-size: 11px; font-family: system-ui, -apple-system, sans-serif; font-variant-numeric: tabular-nums; }
+  .ax-line { stroke: var(--hairline); stroke-width: 1; }
+  /* the surface-colored halo keeps end labels legible where they cross a line */
+  .dlabel  { font-size: 12px; font-weight: 600; font-family: system-ui, -apple-system, sans-serif; font-variant-numeric: tabular-nums;
+             paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
+  .crosshair { stroke: var(--ink-muted); stroke-width: 1; stroke-dasharray: 3 3; }
+
+  #tip {
+    position: fixed; z-index: 10; pointer-events: none; display: none;
+    background: var(--surface); color: var(--ink);
+    border: 1px solid var(--border); border-radius: 8px; box-shadow: var(--shadow);
+    padding: 7px 10px; font-size: 13px; white-space: nowrap;
+  }
+  #tip b { font-variant-numeric: tabular-nums; }
+  #tip .tl { color: var(--ink-muted); font-size: 12px; display: block; margin-bottom: 2px; }
+  #tip .tr { display: flex; justify-content: space-between; gap: 14px; }
+
+  table.legend { width: 100%; border-collapse: collapse; margin-top: 12px; }
+  table.legend td { padding: 5px 0; font-size: 14px; border-bottom: 1px solid var(--hairline); }
+  table.legend tr:last-child td { border-bottom: 0; }
+  table.legend td.chipcell { width: 22px; }
+  table.legend td.val { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  table.legend td.pct { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-muted); width: 56px; }
+  table.legend tr.total td { border-top: 1px solid var(--hairline); font-weight: 650; }
+  table.legend tr.credit td { color: var(--ink-2); }
+
+  /* comparison */
+  .cmp .bars { display: grid; gap: 12px; margin-bottom: 16px; }
+  .cmp .barrow { display: grid; grid-template-columns: 74px 1fr auto; align-items: center; gap: 10px; }
+  .cmp .barrow .n { font-size: 13px; color: var(--ink-2); font-weight: 550; }
+  .cmp .track { height: 30px; background: var(--page); border-radius: 6px; }
+  .cmp .fill { height: 100%; border-radius: 6px; min-width: 4px; }
+  .cmp .amt { font-size: 13.5px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  .tscroll { overflow-x: auto; }
+  table.compare { width: 100%; min-width: 460px; border-collapse: collapse; font-size: 13.5px; }
+  table.compare th, table.compare td { padding: 8px 10px; border-bottom: 1px solid var(--hairline); text-align: right; vertical-align: top; }
+  table.compare tbody tr:last-child th, table.compare tbody tr:last-child td { border-bottom: 0; }
+  table.compare thead th { font-size: 12px; font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-muted); }
+  table.compare tbody th { font-weight: 550; color: var(--ink-2); text-align: left; padding-left: 0; }
+  table.compare td { font-variant-numeric: tabular-nums; }
+  table.compare tr.net th, table.compare tr.net td { font-weight: 650; color: var(--ink); border-top: 1px solid var(--hairline); }
+  table.compare.sel-fin   th:nth-child(2), table.compare.sel-fin   td:nth-child(2),
+  table.compare.sel-lease th:nth-child(3), table.compare.sel-lease td:nth-child(3) { background: var(--accent-soft); }
+
+  footer.assump { margin-top: 28px; color: var(--ink-muted); font-size: 13px; max-width: 76ch; }
+  footer.assump h3 { font-size: 12px; font-weight: 650; letter-spacing: 0.07em; text-transform: uppercase; margin-bottom: 8px; color: var(--ink-muted); }
+  footer.assump li { margin: 3px 0 3px 18px; }
+  footer.assump p { margin-top: 10px; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .seg button, .modebar button, .stack .segbar, .cmp .fill { transition: background-color 120ms ease, border-color 120ms ease; }
+  }
+</style>
+
+<div class="wrap">
+  <header class="app">
+    <div class="titlerow">
+      <h1>Finance or Lease</h1>
+      <span class="ver">v1.1 &middot; updated Dec 3, 2026</span>
+    </div>
+    <p>The same car, priced two ways. Financing builds equity you keep; a lease rents the depreciation and hands the car back. This works out both, on the same numbers, and compares them on what they actually cost you.</p>
+  </header>
+
+  <!-- ======================= MODE SWITCH ======================= -->
+  <div class="modebar card" role="tablist" aria-label="Calculator mode">
+    <button type="button" role="tab" id="tabFin" data-v="fin" aria-selected="true" aria-controls="panelFin" tabindex="0">
+      <span class="m-k">Finance</span>
+      <span class="m-v" id="mFin" aria-hidden="true">&mdash;</span>
+      <span class="m-s" id="mFinSub" aria-hidden="true">buy it over time</span>
+    </button>
+    <button type="button" role="tab" id="tabLease" data-v="lease" aria-selected="false" aria-controls="panelLease" tabindex="-1">
+      <span class="m-k">Lease</span>
+      <span class="m-v" id="mLease" aria-hidden="true">&mdash;</span>
+      <span class="m-s" id="mLeaseSub" aria-hidden="true">rent the depreciation</span>
+    </button>
+  </div>
+
+  <div class="grid">
+    <!-- ======================= INPUTS ======================= -->
+    <form class="card" id="form" autocomplete="off">
+      <fieldset>
+        <legend>The vehicle</legend>
+        <div class="field"><label for="msrp">MSRP (sticker)</label><input id="msrp" inputmode="decimal" value="50,000"><span class="unit">$</span></div>
+        <div class="field"><label for="price">Price you negotiated</label><input id="price" inputmode="decimal" value="48,000"><span class="unit">$</span></div>
+        <div class="field"><label for="rebate">Rebates &amp; incentives</label><input id="rebate" inputmode="decimal" value="0"><span class="unit">$</span></div>
+        <p class="seg-note">MSRP only matters for the lease &mdash; the residual value is a percentage of sticker, not of what you negotiated. That is why discounts are worth more on a lease than people expect.</p>
+        <details class="adv">
+          <summary>Depreciation assumptions</summary>
+          <div class="field"><label for="dep1">Value lost, year 1</label><input id="dep1" inputmode="decimal" value="20"><span class="unit">%</span></div>
+          <div class="field"><label for="depN">Value lost, each year after</label><input id="depN" inputmode="decimal" value="15"><span class="unit">%/yr</span></div>
+        </details>
+      </fieldset>
+
+      <fieldset>
+        <legend>Trade-in</legend>
+        <div class="field"><label for="tradeValue">What the dealer allows</label><input id="tradeValue" inputmode="decimal" value="0"><span class="unit">$</span></div>
+        <div class="field"><label for="tradePayoff">Loan still owed on it</label><input id="tradePayoff" inputmode="decimal" value="0"><span class="unit">$</span></div>
+        <p class="readout" id="equityOut"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Taxes &amp; fees</legend>
+        <div class="field"><label for="taxRate">Sales tax</label><input id="taxRate" inputmode="decimal" value="7"><span class="unit">%</span></div>
+        <div class="seg" role="group" aria-label="Trade-in tax credit" id="segTradeTax">
+          <button type="button" data-v="yes" aria-pressed="true">Trade-in tax credit</button>
+          <button type="button" data-v="no"  aria-pressed="false">No credit</button>
+        </div>
+        <p class="seg-note" id="tradeTaxNote"></p>
+        <div class="field"><label for="docFee">Dealer doc fee</label><input id="docFee" inputmode="decimal" value="500"><span class="unit">$</span></div>
+        <div class="field"><label for="regFee">Title &amp; registration</label><input id="regFee" inputmode="decimal" value="400"><span class="unit">$</span></div>
+      </fieldset>
+
+      <!-- ---- mode-specific: FINANCE ---- -->
+      <fieldset id="inFin">
+        <legend>Financing terms</legend>
+        <div class="field"><label for="finDown">Cash down</label><input id="finDown" inputmode="decimal" value="5,000"><span class="unit">$</span></div>
+        <div class="field"><label for="apr">APR</label><input id="apr" inputmode="decimal" value="6.9"><span class="unit">%</span></div>
+        <div class="seg" role="group" aria-label="Common loan terms" id="segFinTerm">
+          <button type="button" data-v="36" aria-pressed="false">36</button>
+          <button type="button" data-v="48" aria-pressed="false">48</button>
+          <button type="button" data-v="60" aria-pressed="true">60</button>
+          <button type="button" data-v="72" aria-pressed="false">72</button>
+        </div>
+        <div class="field"><label for="finTerm">Loan term</label><input id="finTerm" inputmode="numeric" value="60"><span class="unit">mos</span></div>
+      </fieldset>
+
+      <!-- ---- mode-specific: LEASE ---- -->
+      <fieldset id="inLease" hidden>
+        <legend>Lease terms</legend>
+        <div class="field"><label for="leaseDown">Cash down (cap reduction)</label><input id="leaseDown" inputmode="decimal" value="3,000"><span class="unit">$</span></div>
+        <div class="seg" role="group" aria-label="Common lease terms" id="segLeaseTerm">
+          <button type="button" data-v="24" aria-pressed="false">24</button>
+          <button type="button" data-v="36" aria-pressed="true">36</button>
+          <button type="button" data-v="39" aria-pressed="false">39</button>
+          <button type="button" data-v="48" aria-pressed="false">48</button>
+        </div>
+        <div class="field"><label for="leaseTerm">Lease term</label><input id="leaseTerm" inputmode="numeric" value="36"><span class="unit">mos</span></div>
+        <div class="field"><label for="residPct">Residual (% of MSRP)</label><input id="residPct" inputmode="decimal" value="57"><span class="unit">%</span></div>
+        <p class="readout" id="residOut"></p>
+        <div class="field"><label for="mf">Money factor</label><input id="mf" inputmode="decimal" value="0.00200"><span class="unit">MF</span></div>
+        <div class="field"><label for="leaseApr">&mdash; same rate as APR</label><input id="leaseApr" inputmode="decimal" value="4.80"><span class="unit">%</span></div>
+        <p class="seg-note">Money factor &times; 2400 = APR. Dealers quote the factor because 0.00200 sounds smaller than 4.8%.</p>
+        <div class="field"><label for="acqFee">Acquisition fee</label><input id="acqFee" inputmode="decimal" value="895"><span class="unit">$</span></div>
+        <div class="field"><label for="dispFee">Disposition fee</label><input id="dispFee" inputmode="decimal" value="395"><span class="unit">$</span></div>
+        <div class="seg" role="group" aria-label="How sales tax is charged" id="segLeaseTax">
+          <button type="button" data-v="mo" aria-pressed="true">Tax the payment</button>
+          <button type="button" data-v="up" aria-pressed="false">Tax it all upfront</button>
+        </div>
+        <p class="seg-note" id="leaseTaxNote"></p>
+        <details class="adv">
+          <summary>Mileage</summary>
+          <div class="field"><label for="milesAllowed">Miles allowed</label><input id="milesAllowed" inputmode="numeric" value="12,000"><span class="unit">/yr</span></div>
+          <div class="field"><label for="milesDriven">Miles you'll drive</label><input id="milesDriven" inputmode="numeric" value="12,000"><span class="unit">/yr</span></div>
+          <div class="field"><label for="perMile">Charge per extra mile</label><input id="perMile" inputmode="decimal" value="0.25"><span class="unit">$</span></div>
+        </details>
+      </fieldset>
+
+      <fieldset>
+        <legend>Your budget</legend>
+        <div class="field"><label for="income">Gross monthly income</label><input id="income" inputmode="decimal" value="8,500"><span class="unit">$/mo</span></div>
+        <div class="field"><label for="running">Insurance, fuel &amp; upkeep</label><input id="running" inputmode="decimal" value="220"><span class="unit">$/mo</span></div>
+        <p class="seg-note">Used for the 20/4/10 test: 20% down, no more than 4 years financed, and all car costs under 10% of gross income.</p>
+      </fieldset>
+    </form>
+
+    <!-- ======================= RESULTS ======================= -->
+    <div class="results">
+
+      <!-- ---------- FINANCE PANEL ---------- -->
+      <div id="panelFin" role="tabpanel" aria-labelledby="tabFin" class="results">
+        <div class="card hero">
+          <div class="eyebrow">Monthly loan payment</div>
+          <div class="figure" id="fPay">&mdash;</div>
+          <p class="binding" id="fBinding"></p>
+          <div class="chips" id="fChips"></div>
+        </div>
+
+        <div class="tiles">
+          <div class="tile"><div class="k">Amount financed</div><div class="v" id="fLoan">&mdash;</div><div class="s" id="fLoanSub"></div></div>
+          <div class="tile"><div class="k">Out-the-door price</div><div class="v" id="fOtd">&mdash;</div><div class="s" id="fOtdSub"></div></div>
+          <div class="tile"><div class="k">Total interest</div><div class="v" id="fInt">&mdash;</div><div class="s" id="fIntSub"></div></div>
+          <div class="tile"><div class="k">Car costs vs. income</div><div class="v" id="fRatio">&mdash;</div><div class="s" id="fRatioSub"></div></div>
+        </div>
+
+        <div class="card">
+          <h2>When you stop owing more than it's worth</h2>
+          <p class="sub" id="uwSub">The shaded band is the stretch where the loan balance is above the car's market value &mdash; totaling it or selling it in that window costs you cash out of pocket.</p>
+          <div class="legendrow">
+            <span><i class="swatch line" style="background:var(--s1)"></i> Car's value</span>
+            <span><i class="swatch line" style="background:var(--s2)"></i> Loan balance</span>
+            <span><i class="swatch" style="background:var(--underwater);border:1px solid var(--border)"></i> Underwater</span>
+          </div>
+          <div class="chartbox" id="chart"></div>
+        </div>
+
+        <div class="card">
+          <h2>Everything you'll hand over for this car</h2>
+          <p class="sub">Cash down plus every payment, split by where the money actually goes.</p>
+          <div class="stack" id="fStack" aria-hidden="true"></div>
+          <table class="legend" id="fLegend" aria-label="Total cost breakdown"></table>
+        </div>
+      </div>
+
+      <!-- ---------- LEASE PANEL ---------- -->
+      <div id="panelLease" role="tabpanel" aria-labelledby="tabLease" class="results" hidden>
+        <div class="card hero">
+          <div class="eyebrow">Monthly lease payment</div>
+          <div class="figure" id="lPay">&mdash;</div>
+          <p class="binding" id="lBinding"></p>
+          <div class="chips" id="lChips"></div>
+        </div>
+
+        <div class="tiles">
+          <div class="tile"><div class="k">Due at signing</div><div class="v" id="lDue">&mdash;</div><div class="s" id="lDueSub"></div></div>
+          <div class="tile"><div class="k">Total lease cost</div><div class="v" id="lTotal">&mdash;</div><div class="s" id="lTotalSub"></div></div>
+          <div class="tile"><div class="k">Buyout at lease end</div><div class="v" id="lResid">&mdash;</div><div class="s" id="lResidSub"></div></div>
+          <div class="tile"><div class="k">Car costs vs. income</div><div class="v" id="lRatio">&mdash;</div><div class="s" id="lRatioSub"></div></div>
+        </div>
+
+        <div class="card">
+          <h2>What you're paying for each month</h2>
+          <p class="sub">A lease payment is two things: the value the car loses while you have it, and interest on the money the bank has tied up in it.</p>
+          <div class="stack" id="lStack" aria-hidden="true"></div>
+          <table class="legend" id="lLegend" aria-label="Lease payment breakdown"></table>
+        </div>
+
+        <div class="card">
+          <h2>Where you stand at turn-in</h2>
+          <p class="sub" id="lEndSub"></p>
+        </div>
+      </div>
+
+      <!-- ---------- ALWAYS-ON COMPARISON ---------- -->
+      <div class="card cmp">
+        <h2 id="cmpTitle">Financing vs. leasing, same car</h2>
+        <p class="sub" id="cmpSub"></p>
+        <div class="bars" id="cmpBars"></div>
+        <div class="tscroll">
+          <table class="compare" id="cmpTable">
+            <thead>
+              <tr><th scope="col"></th><th scope="col">Finance</th><th scope="col">Lease</th></tr>
+            </thead>
+            <tbody id="cmpBody"></tbody>
+          </table>
+        </div>
+        <p class="sub" id="cmpVerdict" style="margin:14px 0 0"></p>
+      </div>
+
+      <footer class="assump">
+        <h3>Assumptions &amp; sources</h3>
+        <ul>
+          <li><b>Lease math</b> is the standard formula: depreciation fee = (adjusted cap cost &minus; residual) &divide; term; rent charge = (adjusted cap cost + residual) &times; money factor. APR = money factor &times; 2400.</li>
+          <li><b>Depreciation</b> defaults to 20% in year one and 15% of the remaining value each year after &mdash; the common rule of thumb, applied smoothly month by month. Both figures are editable; used cars and trucks hold value better than the default.</li>
+          <li><b>Sales tax</b> on a purchase is charged on the price less the trade-in allowance in most states, which the trade-in tax credit toggle controls. On a lease most states tax each monthly payment; a few tax the full selling price upfront.</li>
+          <li><b>Starting figures</b> are ballpark 2026 numbers for a new vehicle &mdash; roughly $48k transacted, high-6% new-car APRs, ~57% residual at 36 months, $895 acquisition and $395 disposition fees, 12,000 miles a year at $0.25 per extra mile. They are conversation starters, not quotes: replace every one with the numbers on your own paperwork.</li>
+          <li><b>The 20/4/10 test</b> is the standard affordability heuristic: at least 20% down, financed no longer than four years, and all car costs &mdash; payment, insurance, fuel, upkeep &mdash; under 10% of gross monthly income.</li>
+          <li><b>The comparison</b> runs over the lease term and credits financing with the equity you'd hold at that point (market value minus loan balance), which is the only way the two are comparable. It does not price the things that aren't cash: mileage caps, wear-and-tear charges, and the freedom to sell whenever you want.</li>
+        </ul>
+        <h3 style="margin-top:16px">Version history</h3>
+        <ul>
+          <li><b>v1.1</b> &mdash; Dec 3, 2026 &mdash; the residual field now shows the depreciation it implies, how far it sits from your own curve, and what that difference is worth per month.</li>
+          <li><b>v1.0</b> &mdash; Sep 19, 2026 &mdash; initial release: finance and lease models, shared inputs across both modes, underwater timeline, payment breakdowns, and a net-cost comparison.</li>
+        </ul>
+        <p>Personal planning tool &mdash; estimates only, not financial advice. Real offers depend on credit tier, regional incentives, and the fees your state and dealer actually charge.</p>
+      </footer>
+    </div>
+  </div>
+</div>
+<div id="tip" role="presentation"></div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+
+const state = { mode: "fin", tradeTax: "yes", leaseTax: "mo" };
+
+/* ---------- helpers ---------- */
+const num = id => {
+  const v = parseFloat(String($(id).value).replace(/[$,\s]/g, ""));
+  return Number.isFinite(v) && v >= 0 ? v : 0;
+};
+const money  = v => (v < 0 ? "−$" : "$") + Math.round(Math.abs(v)).toLocaleString("en-US");
+const moneyK = v => Math.abs(v) >= 10000 ? (v < 0 ? "−$" : "$") + Math.round(Math.abs(v) / 1000) + "k" : money(v);
+const pct    = v => (v * 100).toFixed(1) + "%";
+
+/* Level payment on `L` at monthly rate `r` over `n` months. */
+function pmt(L, r, n) {
+  if (n <= 0) return 0;
+  return r === 0 ? L / n : L * r / (1 - Math.pow(1 + r, -n));
+}
+/* Remaining principal after `m` payments. */
+function balanceAt(L, r, n, m) {
+  if (n <= 0) return 0;
+  if (m >= n) return 0;
+  if (r === 0) return L * (1 - m / n);
+  return L * (Math.pow(1 + r, n) - Math.pow(1 + r, m)) / (Math.pow(1 + r, n) - 1);
+}
+/* Market value after `m` months: year one loses `d1`%, every later year `dn`%. */
+function valueAt(price, m, d1, dn) {
+  const f1 = Math.max(0, 1 - d1 / 100), fn = Math.max(0, 1 - dn / 100);
+  return price * Math.pow(f1, Math.min(m, 12) / 12) * Math.pow(fn, Math.max(0, m - 12) / 12);
+}
+
+function readInputs() {
+  const clampTerm = (id, dflt) => { const t = num(id); return t > 0 ? Math.min(Math.round(t), 120) : dflt; };
+  return {
+    msrp: num("msrp"), price: num("price"), rebate: num("rebate"),
+    dep1: num("dep1"), depN: num("depN"),
+    tradeValue: num("tradeValue"), tradePayoff: num("tradePayoff"),
+    taxRate: num("taxRate"), tradeTax: state.tradeTax === "yes",
+    docFee: num("docFee"), regFee: num("regFee"),
+    finDown: num("finDown"), apr: num("apr"), finTerm: clampTerm("finTerm", 60),
+    leaseDown: num("leaseDown"), leaseTerm: clampTerm("leaseTerm", 36),
+    residPct: num("residPct"), mf: num("mf"),
+    acqFee: num("acqFee"), dispFee: num("dispFee"), leaseTaxUp: state.leaseTax === "up",
+    milesAllowed: num("milesAllowed"), milesDriven: num("milesDriven"), perMile: num("perMile"),
+    income: num("income"), running: num("running"),
+  };
+}
+
+/* ---------- the two models ---------- */
+function computeFinance(inp) {
+  const equity = inp.tradeValue - inp.tradePayoff;
+  const taxBase = Math.max(0, inp.price - (inp.tradeTax ? Math.min(inp.tradeValue, inp.price) : 0));
+  const salesTax = taxBase * inp.taxRate / 100;
+  const fees = inp.docFee + inp.regFee;
+  const otd = inp.price + salesTax + fees - inp.rebate;
+  const loan = Math.max(0, otd - inp.finDown - equity);
+  const r = inp.apr / 100 / 12, n = inp.finTerm;
+  const pay = pmt(loan, r, n);
+  const interest = Math.max(0, pay * n - loan);
+  return { equity, salesTax, fees, otd, loan, r, n, pay, interest,
+           cash: inp.finDown + pay * n,
+           balance: m => balanceAt(loan, r, n, m) };
+}
+
+function computeLease(inp) {
+  const equity = inp.tradeValue - inp.tradePayoff;
+  const n = inp.leaseTerm;
+  const grossCap = inp.price + inp.acqFee;          /* acquisition fee capitalized */
+  const capRed = inp.leaseDown + inp.rebate + equity;
+  const adjCap = grossCap - capRed;
+  const residual = inp.msrp * inp.residPct / 100;
+  const dep = n > 0 ? (adjCap - residual) / n : 0;
+  const rent = (adjCap + residual) * inp.mf;
+  const base = Math.max(0, dep + rent);
+  const tax = inp.leaseTaxUp ? 0 : base * inp.taxRate / 100;
+  const pay = base + tax;
+  const upfrontTax = inp.leaseTaxUp ? inp.price * inp.taxRate / 100 : 0;
+  const due = inp.leaseDown + pay + inp.regFee + inp.docFee + upfrontTax;
+  const overMiles = Math.max(0, inp.milesDriven - inp.milesAllowed) * n / 12;
+  const overCharge = overMiles * inp.perMile;
+  const total = due + pay * Math.max(0, n - 1) + inp.dispFee + overCharge;
+  return { equity, n, adjCap, residual, dep: Math.max(0, dep), rent, base, tax, pay,
+           upfrontTax, due, overMiles, overCharge, total,
+           effApr: inp.mf * 2400,
+           preloaded: dep < 0 };
+}
+
+/* ---------- mode switch ---------- */
+const TABS = [["fin", "tabFin", "panelFin", "inFin"], ["lease", "tabLease", "panelLease", "inLease"]];
+function setMode(mode, focus) {
+  state.mode = mode;
+  for (const [v, tab, panel, inputs] of TABS) {
+    const on = v === mode;
+    $(tab).setAttribute("aria-selected", String(on));
+    $(tab).tabIndex = on ? 0 : -1;
+    $(panel).hidden = !on;
+    $(inputs).hidden = !on;
+  }
+  if (focus) $(mode === "fin" ? "tabFin" : "tabLease").focus();
+  render();
+}
+TABS.forEach(([v, tab]) => $(tab).addEventListener("click", () => setMode(v)));
+$("tabFin").parentElement.addEventListener("keydown", e => {
+  const keys = { ArrowLeft: "fin", ArrowRight: "lease", Home: "fin", End: "lease" };
+  if (keys[e.key]) { e.preventDefault(); setMode(keys[e.key], true); }
+});
+
+/* ---------- rendering ---------- */
+function renderModeBar(inp, fin, lea) {
+  $("mFin").textContent   = fin.pay > 0 ? money(fin.pay) + "/mo" : "—";
+  $("mLease").textContent = lea.pay > 0 ? money(lea.pay) + "/mo" : "—";
+  $("mFinSub").textContent   = fin.pay > 0
+    ? `${inp.finTerm} months · ${money(fin.loan)} financed` : "buy it over time";
+  $("mLeaseSub").textContent = lea.pay > 0
+    ? `${inp.leaseTerm} months · ${money(lea.due)} at signing` : "rent the depreciation";
+}
+
+const bolden = s => s.replace(/−?\$[\d,]+(?:\/mo)?|\d+(?:\.\d+)?%|month \d+|\d+ months/g, m => `<strong>${m}</strong>`);
+
+function renderFinance(inp, fin) {
+  $("fPay").textContent = fin.pay > 0 ? money(fin.pay) + "/mo" : "—";
+
+  let line;
+  if (inp.price <= 0) {
+    line = "Enter what you're paying for the car to see the numbers.";
+  } else if (fin.loan <= 0) {
+    line = `Your cash and trade-in cover the whole ${money(fin.otd)} out-the-door price — nothing to finance.`;
+  } else {
+    const share = fin.interest / (fin.pay * fin.n);
+    line = `${money(fin.pay)}/mo for ${fin.n} months at ${inp.apr}%. Of the ${money(fin.pay * fin.n)} you'll pay the lender, ${money(fin.interest)} is interest — ${pct(share)} of every payment.`;
+  }
+  $("fBinding").innerHTML = bolden(line);
+
+  /* chips: 20/4/10 and the risks */
+  const chips = [];
+  const carCost = fin.pay + inp.running;
+  const ratio = inp.income > 0 ? carCost / inp.income : null;
+  const downPct = inp.price > 0 ? (inp.finDown + Math.max(0, fin.equity)) / inp.price : 0;
+  if (inp.price > 0 && fin.loan > 0) {
+    chips.push(downPct >= 0.20
+      ? `<span class="chip good">✓ ${pct(downPct)} down — clears the 20% rule</span>`
+      : `<span class="chip warn">⚠ ${pct(downPct)} down — the rule of thumb is 20%</span>`);
+    chips.push(fin.n <= 48
+      ? `<span class="chip good">✓ ${fin.n} months — inside the 4-year rule</span>`
+      : `<span class="chip warn">⚠ ${fin.n} months — past the 4-year rule, and interest piles up</span>`);
+    if (ratio !== null) chips.push(ratio <= 0.10
+      ? `<span class="chip good">✓ ${pct(ratio)} of income — under the 10% ceiling</span>`
+      : `<span class="chip crit">✕ ${pct(ratio)} of income — over the 10% ceiling</span>`);
+  }
+  if (fin.equity < 0) chips.push(`<span class="chip crit">✕ ${money(-fin.equity)} of negative equity rolled into the new loan</span>`);
+  $("fChips").innerHTML = chips.join("");
+
+  /* tiles */
+  $("fLoan").textContent = fin.loan > 0 ? money(fin.loan) : "—";
+  $("fLoanSub").textContent = fin.loan > 0 ? `after ${money(inp.finDown)} down${fin.equity !== 0 ? ` and ${money(fin.equity)} trade equity` : ""}` : "";
+  $("fOtd").textContent = fin.otd > 0 ? money(fin.otd) : "—";
+  $("fOtdSub").textContent = fin.otd > 0 ? `${money(inp.price)} + ${money(fin.salesTax + fin.fees)} tax & fees` : "";
+  $("fInt").textContent = fin.loan > 0 ? money(fin.interest) : "—";
+  $("fIntSub").textContent = fin.loan > 0 ? `at ${inp.apr}% over ${fin.n} months` : "";
+  if (ratio !== null && fin.pay > 0) {
+    $("fRatio").textContent = pct(ratio);
+    $("fRatioSub").textContent = `${money(carCost)}/mo all in · ceiling ${money(inp.income * 0.10)}`;
+  } else { $("fRatio").textContent = "—"; $("fRatioSub").textContent = "enter your income"; }
+
+  /* total-spend stack */
+  drawStack("fStack", "fLegend", [
+    { label: "Vehicle price", value: inp.price,      color: "var(--s1)" },
+    { label: "Sales tax",     value: fin.salesTax,   color: "var(--s3)" },
+    { label: "Fees",          value: fin.fees,       color: "var(--s4)" },
+    { label: "Interest",      value: fin.interest,   color: "var(--s2)" },
+  ], "Total you'll pay", inp.rebate > 0 ? { label: "Less rebates", value: -inp.rebate } : null);
+
+  drawBalanceChart(inp, fin);
+}
+
+function renderLease(inp, lea) {
+  $("lPay").textContent = lea.pay > 0 ? money(lea.pay) + "/mo" : "—";
+
+  let line;
+  if (inp.price <= 0 || inp.msrp <= 0) {
+    line = "Enter the sticker price and what you negotiated to see the lease.";
+  } else {
+    line = `${money(lea.dep)}/mo of that is depreciation — the ${money(lea.dep * lea.n)} of value the car drops between what you're paying for it and its ${money(lea.residual)} residual. The other ${money(lea.rent)}/mo is the rent charge, which is interest at ${lea.effApr.toFixed(2)}%.`;
+  }
+  $("lBinding").innerHTML = bolden(line);
+
+  const chips = [];
+  const carCost = lea.pay + inp.running;
+  const ratio = inp.income > 0 ? carCost / inp.income : null;
+  if (lea.pay > 0) {
+    if (lea.effApr >= 7) chips.push(`<span class="chip warn">⚠ Money factor works out to ${lea.effApr.toFixed(2)}% — ask for the buy rate</span>`);
+    else if (lea.effApr <= 3) chips.push(`<span class="chip good">✓ ${lea.effApr.toFixed(2)}% effective rate — a subsidized factor</span>`);
+    if (lea.overCharge > 0) chips.push(`<span class="chip crit">✕ ${Math.round(lea.overMiles).toLocaleString()} miles over the cap — ${money(lea.overCharge)} at turn-in</span>`);
+    if (inp.leaseDown > 0) chips.push(`<span class="chip warn">⚠ ${money(inp.leaseDown)} down is unprotected — a total loss in month one forfeits it</span>`);
+    if (lea.preloaded) chips.push(`<span class="chip crit">✕ Your cash down exceeds the car's depreciation — you're pre-paying the residual</span>`);
+    if (ratio !== null) chips.push(ratio <= 0.10
+      ? `<span class="chip good">✓ ${pct(ratio)} of income — under the 10% ceiling</span>`
+      : `<span class="chip crit">✕ ${pct(ratio)} of income — over the 10% ceiling</span>`);
+  }
+  $("lChips").innerHTML = chips.join("");
+
+  $("lDue").textContent = lea.due > 0 ? money(lea.due) : "—";
+  $("lDueSub").textContent = lea.due > 0
+    ? `${money(inp.leaseDown)} down + first month + fees${lea.upfrontTax > 0 ? " + tax" : ""}` : "";
+  $("lTotal").textContent = lea.total > 0 ? money(lea.total) : "—";
+  $("lTotalSub").textContent = lea.total > 0 ? `${money(lea.total / lea.n)}/mo true cost over ${lea.n} months` : "";
+  $("lResid").textContent = lea.residual > 0 ? money(lea.residual) : "—";
+  $("lResidSub").textContent = lea.residual > 0 ? `${inp.residPct}% of the ${money(inp.msrp)} sticker` : "";
+  if (ratio !== null && lea.pay > 0) {
+    $("lRatio").textContent = pct(ratio);
+    $("lRatioSub").textContent = `${money(carCost)}/mo all in · ceiling ${money(inp.income * 0.10)}`;
+  } else { $("lRatio").textContent = "—"; $("lRatioSub").textContent = "enter your income"; }
+
+  drawStack("lStack", "lLegend", [
+    { label: "Depreciation",            value: lea.dep,  color: "var(--s1)" },
+    { label: "Rent charge (interest)",  value: lea.rent, color: "var(--s2)" },
+    { label: "Sales tax",               value: lea.tax,  color: "var(--s3)" },
+  ], "Monthly payment", null);
+
+  const projected = valueAt(inp.price, lea.n, inp.dep1, inp.depN);
+  const gap = projected - lea.residual;
+  renderResidual(inp, lea, projected, gap);
+
+  /* lease-end position */
+  let end;
+  if (lea.residual <= 0) {
+    end = "";
+  } else if (gap > 500) {
+    end = `On these depreciation assumptions the car should be worth about ${money(projected)} when you hand it back, against a ${money(lea.residual)} buyout. That ${money(gap)} gap is yours to capture — buy the car at the residual and sell it, rather than paying the ${money(inp.dispFee)} disposition fee and walking away.`;
+  } else if (gap < -500) {
+    end = `The car should be worth about ${money(projected)} at turn-in, below the ${money(lea.residual)} buyout — a good outcome for a lease. Hand the keys back, pay the ${money(inp.dispFee)} disposition fee, and let the bank eat the ${money(-gap)} difference.`;
+  } else {
+    end = `The car should be worth about ${money(projected)} at turn-in, within a few hundred dollars of the ${money(lea.residual)} buyout — so the choice between buying it and walking away comes down to whether you want the car.`;
+  }
+  $("lEndSub").innerHTML = bolden(end);
+}
+
+/* ---------- the bank's residual vs. our own depreciation curve ----------
+   The residual is the lender's forecast of the same depreciation the curve
+   models, so restating the curve as a percentage of MSRP makes the two
+   directly comparable. Raising the residual by D cuts the depreciation fee by
+   D/term and adds D x moneyFactor to the rent charge, so the difference has a
+   price per month. */
+function renderResidual(inp, lea, projected, gap) {
+  const out = $("residOut");
+  if (inp.msrp <= 0 || inp.price <= 0 || lea.n <= 0 || lea.residual <= 0) {
+    out.className = "readout";
+    out.textContent = "";
+    return;
+  }
+  const implied = projected / inp.msrp * 100;
+  const taxMult = inp.leaseTaxUp ? 1 : 1 + inp.taxRate / 100;
+  const perMonth = Math.abs(gap) * (1 / lea.n - inp.mf) * taxMult;
+  const worth = perMonth >= 1 ? money(perMonth) + "/mo" : null;
+  const lead = `Your curve implies <b>${implied.toFixed(1)}%</b> of MSRP.`;
+
+  if (gap < -500) {
+    out.className = "readout pos";
+    out.innerHTML = `${lead} At ${inp.residPct}% the bank is <b>${money(-gap)}</b> optimistic \u2014 a generous residual${worth ? `, worth about <b>${worth}</b> off your payment` : ""}.`;
+  } else if (gap > 500) {
+    out.className = "readout warn";
+    out.innerHTML = `${lead} At ${inp.residPct}% the bank is <b>${money(gap)}</b> cautious${worth ? `, adding about <b>${worth}</b> to your payment` : ""} \u2014 you're paying for depreciation the car may never suffer.`;
+  } else {
+    out.className = "readout";
+    out.innerHTML = `${lead} The bank's ${inp.residPct}% is realistic \u2014 within <b>${money(Math.abs(gap))}</b> of it.`;
+  }
+}
+
+/* ---------- stacked bar + legend table ---------- */
+function drawStack(stackId, legendId, series, totalLabel, credit) {
+  const stack = $(stackId), legend = $(legendId);
+  stack.innerHTML = ""; legend.innerHTML = "";
+  const total = series.reduce((a, s) => a + Math.max(0, s.value), 0);
+  if (total <= 0) {
+    legend.innerHTML = `<tr><td style="color:var(--ink-muted)">Enter the vehicle price to see the breakdown.</td></tr>`;
+    return;
+  }
+  for (const s of series) {
+    if (s.value < 0.5) continue;
+    const seg = document.createElement("div");
+    seg.className = "segbar";
+    seg.style.cssText = `flex-grow:${s.value};flex-basis:0;background:${s.color}`;
+    seg.dataset.tip = `${s.label}—${money(s.value)} (${pct(s.value / total)})`;
+    stack.appendChild(seg);
+    legend.insertAdjacentHTML("beforeend",
+      `<tr><td class="chipcell"><span class="swatch" style="background:${s.color}"></span></td>
+       <td>${s.label}</td><td class="val">${money(s.value)}</td><td class="pct">${pct(s.value / total)}</td></tr>`);
+  }
+  if (credit) {
+    legend.insertAdjacentHTML("beforeend",
+      `<tr class="credit"><td></td><td>${credit.label}</td><td class="val">${money(credit.value)}</td><td class="pct"></td></tr>`);
+  }
+  const net = total + (credit ? credit.value : 0);
+  legend.insertAdjacentHTML("beforeend",
+    `<tr class="total"><td></td><td>${totalLabel}</td><td class="val">${money(net)}</td><td class="pct"></td></tr>`);
+}
+
+/* ---------- balance-vs-value chart ---------- */
+let chartPoints = null;
+function drawBalanceChart(inp, fin) {
+  const host = $("chart");
+  const W = Math.max(260, Math.round(host.clientWidth) || 600), H = 250;
+  const m = { t: 18, r: 14, b: 28, l: 56 };
+  if (inp.price <= 0 || fin.n <= 0) { host.innerHTML = ""; chartPoints = null; return; }
+
+  const n = fin.n;
+  const pts = [];
+  for (let i = 0; i <= n; i++) {
+    pts.push({ m: i, bal: fin.balance(i), val: valueAt(inp.price, i, inp.dep1, inp.depN) });
+  }
+  const yMax = Math.max(...pts.map(p => Math.max(p.bal, p.val))) * 1.06 || 1;
+  const X = i => m.l + (W - m.l - m.r) * (i / n);
+  const Y = v => m.t + (H - m.t - m.b) * (1 - v / yMax);
+
+  /* underwater runs: contiguous stretches where the balance sits above the value */
+  const runs = [];
+  let cur = null;
+  for (const p of pts) {
+    if (p.bal > p.val) { (cur ||= []).push(p); }
+    else if (cur) { runs.push(cur); cur = null; }
+  }
+  if (cur) runs.push(cur);
+  const shade = runs.map(run => {
+    const up = run.map(p => `${X(p.m).toFixed(1)},${Y(p.bal).toFixed(1)}`).join(" L");
+    const dn = run.slice().reverse().map(p => `${X(p.m).toFixed(1)},${Y(p.val).toFixed(1)}`).join(" L");
+    return `<path d="M${up} L${dn} Z" fill="var(--underwater)"/>`;
+  }).join("");
+
+  const line = key => "M" + pts.map(p => `${X(p.m).toFixed(1)},${Y(p[key]).toFixed(1)}`).join(" L");
+
+  /* gridlines at round dollar values */
+  const raw = yMax / 6, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = ([1, 2, 2.5, 5, 10].find(f => f * mag >= raw) || 10) * mag;
+  const grid = [];
+  for (let v = 0; v <= yMax; v += step) {
+    grid.push(`<line class="ax-line" x1="${m.l}" y1="${Y(v).toFixed(1)}" x2="${W - m.r}" y2="${Y(v).toFixed(1)}"/>
+      <text class="ax-text" x="${m.l - 8}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end">${moneyK(v)}</text>`);
+  }
+  const tickEvery = n > 60 ? 24 : n > 30 ? 12 : 6;
+  const ticks = [];
+  for (let i = 0; i <= n; i += tickEvery) {
+    const anchor = i === 0 ? "start" : i > n - tickEvery / 2 ? "end" : "middle";
+    ticks.push(`<text class="ax-text" x="${X(i).toFixed(1)}" y="${H - 8}" text-anchor="${anchor}">${i === 0 ? "today" : i + "mo"}</text>`);
+  }
+
+  /* The loan can start above water and dip under later, so what matters is the
+     END of the last underwater stretch — the month you're finally clear. */
+  const lastRun = runs.length ? runs[runs.length - 1] : null;
+  const startM = lastRun ? lastRun[0].m : 0;
+  const endM = lastRun ? lastRun[lastRun.length - 1].m : 0;
+  const recover = lastRun && endM < n ? endM + 1 : null;
+
+  let crossMark = "";
+  if (recover !== null) {
+    const cx = X(recover), cy = Y(pts[recover].val);
+    crossMark = `<line class="ax-line" x1="${cx.toFixed(1)}" y1="${m.t}" x2="${cx.toFixed(1)}" y2="${H - m.b}" stroke-dasharray="3 3"/>
+      <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"/>
+      <text class="dlabel" x="${(cx > W * 0.62 ? cx - 8 : cx + 8).toFixed(1)}" y="${(cy - 13).toFixed(1)}"
+        text-anchor="${cx > W * 0.62 ? "end" : "start"}" fill="var(--ink)">clear at month ${recover}</text>`;
+  }
+
+  const last = pts[pts.length - 1];
+  const yv = Y(last.val), yb = Y(last.bal);
+  const labVal = `<text class="dlabel" x="${W - m.r}" y="${(yv - 11).toFixed(1)}" text-anchor="end" fill="var(--s1)">${money(last.val)} left</text>`;
+  const labBal = Math.abs(yb - yv) > 28
+    ? `<text class="dlabel" x="${W - m.r}" y="${(yb - 11).toFixed(1)}" text-anchor="end" fill="var(--s2)">paid off</text>` : "";
+
+  host.innerHTML =
+    `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img"
+       aria-label="Loan balance against the car's market value over ${n} months${recover !== null ? `, clear of negative equity at month ${recover}` : lastRun ? ", underwater through the end of the loan" : ", never underwater"}">
+      ${grid.join("")}
+      ${shade}
+      ${crossMark}
+      <path d="${line("val")}" fill="none" stroke="var(--s1)" stroke-width="2" stroke-linejoin="round"/>
+      <path d="${line("bal")}" fill="none" stroke="var(--s2)" stroke-width="2" stroke-linejoin="round"/>
+      ${labVal}${labBal}
+      ${ticks.join("")}
+      <g id="hover"></g>
+    </svg>`;
+  chartPoints = { pts, X, Y, W, H, m, n, svg: host.querySelector("svg") };
+
+  /* the sentence above the chart states the finding the shading shows */
+  const under = pts.filter(p => p.bal > p.val);
+  const worst = under.length ? under.reduce((a, p) => (p.bal - p.val > a.bal - a.val ? p : a)) : null;
+  let sub;
+  if (!lastRun) {
+    sub = "You're never underwater on this deal — the car is worth more than you owe from the moment you drive it off. That is what real money down buys.";
+  } else if (recover === null) {
+    sub = `You owe more than the car is worth for the rest of the loan, finishing ${money(last.bal - last.val)} short. Only more money down or a shorter term fixes that.`;
+  } else {
+    const span = endM - startM + 1;
+    const from = startM === 0 ? "from the moment you drive it off" : `from month ${startM}`;
+    sub = `You're underwater ${from} until month ${recover} — ${span} months where selling the car or totaling it leaves you writing a check. The worst of it is month ${worst.m}, ${money(worst.bal - worst.val)} in the hole.`;
+  }
+  $("uwSub").innerHTML = bolden(sub);
+}
+
+/* ---------- comparison ---------- */
+function renderCompare(inp, fin, lea) {
+  $("cmpTable").className = "compare sel-" + (state.mode === "fin" ? "fin" : "lease");
+  const H = lea.n;
+  if (inp.price <= 0 || H <= 0 || fin.n <= 0) {
+    $("cmpSub").textContent = "Enter the vehicle price to compare the two.";
+    $("cmpBars").innerHTML = ""; $("cmpBody").innerHTML = ""; $("cmpVerdict").textContent = "";
+    return;
+  }
+
+  const monthsPaid = Math.min(H, fin.n);
+  const finCash = inp.finDown + fin.pay * monthsPaid;
+  const finBal = fin.balance(monthsPaid);
+  const carValue = valueAt(inp.price, H, inp.dep1, inp.depN);
+  const finEquity = carValue - finBal;
+  const finNet = finCash - finEquity;
+  const leaseNet = lea.total;
+
+  $("cmpSub").innerHTML = bolden(`Both deals run for ${H} months — the lease term — and both start from the same car, trade-in and tax rate. Financing gets credit for the car you still own at the end; the lease ends with nothing.`);
+
+  const scale = Math.max(finNet, leaseNet, 1);
+  $("cmpBars").innerHTML = [
+    { n: "Finance", v: finNet, c: "var(--s1)" },
+    { n: "Lease",   v: leaseNet, c: "var(--s2)" },
+  ].map(b => `<div class="barrow">
+      <div class="n">${b.n}</div>
+      <div class="track"><div class="fill" style="width:${Math.max(2, b.v / scale * 100)}%;background:${b.c}"></div></div>
+      <div class="amt">${money(b.v)}</div>
+    </div>`).join("");
+
+  const row = (label, a, b, cls) => `<tr class="${cls || ""}"><th scope="row">${label}</th><td>${a}</td><td>${b}</td></tr>`;
+  $("cmpBody").innerHTML = [
+    row("Cash up front", money(inp.finDown), money(lea.due)),
+    row("Monthly payment", money(fin.pay), money(lea.pay)),
+    row(`Cash out over ${H} months`, money(finCash), money(lea.total)),
+    row("Worth at the end", money(carValue), "—"),
+    row("Still owed at the end", money(finBal), "—"),
+    row("Equity you keep", money(finEquity), money(0)),
+    row("Net cost", money(finNet), money(leaseNet), "net"),
+    row("Net cost per month", money(finNet / H) + "/mo", money(leaseNet / H) + "/mo"),
+  ].join("");
+
+  const diff = finNet - leaseNet;
+  let verdict;
+  if (Math.abs(diff) < H * 10) {
+    verdict = `The two land within ${money(Math.abs(diff))} of each other over ${H} months — close enough that the decision isn't financial. Lease if you want a new car every few years and drive under the cap; finance if you want to keep it past the loan.`;
+  } else if (diff > 0) {
+    verdict = `Leasing costs ${money(diff)} less over ${H} months — ${money(diff / H)}/mo — but you end with nothing, and doing it again means a new lease payment forever. Financing only pays off if you keep the car well past month ${fin.n}, when the payments stop and the equity is yours.`;
+  } else {
+    verdict = `Financing costs ${money(-diff)} less over ${H} months — ${money(-diff / H)}/mo — and leaves you a car worth ${money(carValue)} free and clear${finBal > 0 ? ` once you've cleared the remaining ${money(finBal)}` : ""}. The lease's lower monthly payment is buying you less car, not a better deal.`;
+  }
+  $("cmpVerdict").innerHTML = bolden(verdict);
+}
+
+/* ---------- tooltips ---------- */
+const tip = $("tip");
+function showTip(e, html) {
+  tip.innerHTML = html;
+  tip.style.display = "block";
+  const x = Math.min(e.clientX + 14, window.innerWidth - tip.offsetWidth - 8);
+  tip.style.left = Math.max(8, x) + "px";
+  tip.style.top = Math.max(8, e.clientY - tip.offsetHeight - 12) + "px";
+}
+const hideTip = () => { tip.style.display = "none"; };
+
+document.addEventListener("mousemove", e => {
+  const seg = e.target.closest?.(".segbar");
+  if (seg?.dataset.tip) {
+    const [label, val] = seg.dataset.tip.split("—");
+    showTip(e, `<span class="tl">${label.trim()}</span><b>${val.trim()}</b>`);
+  } else if (!e.target.closest?.("#chart svg")) {
+    hideTip();
+  }
+});
+
+$("chart").addEventListener("mousemove", e => {
+  if (!chartPoints) return;
+  const { pts, X, Y, m, n, svg } = chartPoints;
+  const box = svg.getBoundingClientRect();
+  const scale = box.width / chartPoints.W;
+  const px = (e.clientX - box.left) / scale;
+  const i = Math.round((px - m.l) / (chartPoints.W - m.l - m.r) * n);
+  if (i < 0 || i > n) { hideTip(); svg.querySelector("#hover").innerHTML = ""; return; }
+  const p = pts[i];
+  svg.querySelector("#hover").innerHTML =
+    `<line class="crosshair" x1="${X(i).toFixed(1)}" y1="${m.t}" x2="${X(i).toFixed(1)}" y2="${chartPoints.H - m.b}"/>
+     <circle cx="${X(i).toFixed(1)}" cy="${Y(p.val).toFixed(1)}" r="4.5" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"/>
+     <circle cx="${X(i).toFixed(1)}" cy="${Y(p.bal).toFixed(1)}" r="4.5" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"/>`;
+  const gap = p.val - p.bal;
+  showTip(e, `<span class="tl">${i === 0 ? "Driving off the lot" : "Month " + i}</span>
+    <div class="tr"><span>Worth</span><b>${money(p.val)}</b></div>
+    <div class="tr"><span>Owed</span><b>${money(p.bal)}</b></div>
+    <div class="tr" style="color:${gap < 0 ? "var(--critical)" : "var(--ink-2)"}">
+      <span>${gap < 0 ? "Underwater" : "Equity"}</span><b>${money(Math.abs(gap))}</b></div>`);
+});
+$("chart").addEventListener("mouseleave", () => {
+  hideTip();
+  chartPoints?.svg.querySelector("#hover")?.replaceChildren();
+});
+
+/* ---------- controls & persistence ---------- */
+function wireSeg(id, apply) {
+  $(id).querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    $(id).querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    apply(b.dataset.v);
+    render();
+  }));
+}
+function setSeg(id, v) {
+  $(id).querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.v === v)));
+}
+wireSeg("segFinTerm",   v => { $("finTerm").value = v; });
+wireSeg("segLeaseTerm", v => { $("leaseTerm").value = v; });
+wireSeg("segTradeTax",  v => { state.tradeTax = v; });
+wireSeg("segLeaseTax",  v => { state.leaseTax = v; });
+
+const FIELDS = ["msrp","price","rebate","dep1","depN","tradeValue","tradePayoff","taxRate","docFee","regFee",
+                "finDown","apr","finTerm","leaseDown","leaseTerm","residPct","mf","leaseApr","acqFee","dispFee",
+                "milesAllowed","milesDriven","perMile","income","running"];
+const KEY = "car-finance-lease";
+function save() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify({ state, fields: Object.fromEntries(FIELDS.map(f => [f, $(f).value])) }));
+  } catch (e) { /* private mode */ }
+}
+function load() {
+  try {
+    const data = JSON.parse(localStorage.getItem(KEY));
+    if (!data) return;
+    Object.assign(state, data.state);
+    for (const f of FIELDS) if (data.fields[f] !== undefined) $(f).value = data.fields[f];
+    setSeg("segTradeTax", state.tradeTax);
+    setSeg("segLeaseTax", state.leaseTax);
+  } catch (e) { /* ignore corrupt state */ }
+}
+
+/* money factor ⇄ APR — the field being typed is never overwritten. Registered
+   before the render listeners so the factor the model reads is current. */
+$("mf").addEventListener("input", () => {
+  const v = parseFloat($("mf").value);
+  $("leaseApr").value = Number.isFinite(v) && v >= 0 ? (v * 2400).toFixed(2) : "";
+});
+$("leaseApr").addEventListener("input", () => {
+  const v = parseFloat($("leaseApr").value);
+  $("mf").value = Number.isFinite(v) && v >= 0 ? (v / 2400).toFixed(5) : "";
+});
+
+const TRADE_TAX_NOTE = {
+  yes: "Most states tax the price less your trade-in allowance — a trade can be worth more than its sticker value because of it.",
+  no:  "A handful of states (California and Virginia among them) tax the full price regardless of a trade.",
+};
+const LEASE_TAX_NOTE = {
+  mo: "Most states charge sales tax on each lease payment, so tax rides along monthly.",
+  up: "A few states tax the whole selling price at signing, which lands in your due-at-signing figure.",
+};
+
+function render() {
+  const inp = readInputs();
+  const fin = computeFinance(inp);
+  const lea = computeLease(inp);
+
+  setSeg("segFinTerm", String(inp.finTerm));
+  setSeg("segLeaseTerm", String(inp.leaseTerm));
+  $("tradeTaxNote").textContent = TRADE_TAX_NOTE[state.tradeTax];
+  $("leaseTaxNote").textContent = LEASE_TAX_NOTE[state.leaseTax];
+
+  const eq = fin.equity;
+  $("equityOut").className = "readout" + (eq < 0 ? " neg" : "");
+  $("equityOut").innerHTML = inp.tradeValue === 0 && inp.tradePayoff === 0
+    ? "No trade-in."
+    : eq >= 0
+      ? `Trade equity: <b>${money(eq)}</b> toward the new car.`
+      : `Negative equity: <b>${money(eq)}</b> — this rolls into whatever you sign next.`;
+
+  renderModeBar(inp, fin, lea);
+  if (state.mode === "fin") renderFinance(inp, fin); else renderLease(inp, lea);
+  renderCompare(inp, fin, lea);
+  save();
+}
+
+FIELDS.forEach(f => $(f).addEventListener("input", render));
+$("form").addEventListener("submit", e => e.preventDefault());
+
+/* the chart is sized in real pixels, so it is redrawn when the column resizes */
+let rafId = 0;
+new ResizeObserver(() => {
+  cancelAnimationFrame(rafId);
+  rafId = requestAnimationFrame(() => { if (state.mode === "fin") render(); });
+}).observe($("chart"));
+
+load();
+setMode(state.mode || "fin");
+</script>
