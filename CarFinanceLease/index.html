@@ -136,6 +136,9 @@
     outline: 2px solid var(--accent); outline-offset: 1px;
   }
   .field .unit { color: var(--ink-muted); font-size: 13px; margin-left: -6px; width: 44px; }
+  .field input:disabled { opacity: .6; cursor: not-allowed; }
+  .check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; color: var(--ink-2); cursor: pointer; }
+  .check input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--accent); }
 
   .seg { display: flex; background: var(--page); border: 1px solid var(--hairline); border-radius: 8px; padding: 3px; gap: 3px; margin-bottom: 10px; }
   .seg button {
@@ -256,7 +259,7 @@
   <header class="app">
     <div class="titlerow">
       <h1>Finance or Lease</h1>
-      <span class="ver">v1.1 &middot; updated Dec 3, 2026</span>
+      <span class="ver">v1.2 &middot; updated Dec 15, 2026</span>
     </div>
     <p>The same car, priced two ways. Financing builds equity you keep; a lease rents the depreciation and hands the car back. This works out both, on the same numbers, and compares them on what they actually cost you.</p>
   </header>
@@ -314,7 +317,9 @@
       <fieldset id="inFin">
         <legend>Financing terms</legend>
         <div class="field"><label for="finDown">Cash down</label><input id="finDown" inputmode="decimal" value="5,000"><span class="unit">$</span></div>
-        <div class="field"><label for="apr">APR</label><input id="apr" inputmode="decimal" value="6.9"><span class="unit">%</span></div>
+        <div class="field"><label for="apr">Loan APR</label><input id="apr" inputmode="decimal" value="6.9"><span class="unit">%</span></div>
+        <label class="check"><input type="checkbox" class="sameRate"> Use this rate for the lease too</label>
+        <p class="seg-note" id="finRateNote"></p>
         <div class="seg" role="group" aria-label="Common loan terms" id="segFinTerm">
           <button type="button" data-v="36" aria-pressed="false">36</button>
           <button type="button" data-v="48" aria-pressed="false">48</button>
@@ -337,9 +342,10 @@
         <div class="field"><label for="leaseTerm">Lease term</label><input id="leaseTerm" inputmode="numeric" value="36"><span class="unit">mos</span></div>
         <div class="field"><label for="residPct">Residual (% of MSRP)</label><input id="residPct" inputmode="decimal" value="57"><span class="unit">%</span></div>
         <p class="readout" id="residOut"></p>
+        <label class="check"><input type="checkbox" class="sameRate"> Use the Loan APR from the Finance tab</label>
         <div class="field"><label for="mf">Money factor</label><input id="mf" inputmode="decimal" value="0.00200"><span class="unit">MF</span></div>
-        <div class="field"><label for="leaseApr">&mdash; same rate as APR</label><input id="leaseApr" inputmode="decimal" value="4.80"><span class="unit">%</span></div>
-        <p class="seg-note">Money factor &times; 2400 = APR. Dealers quote the factor because 0.00200 sounds smaller than 4.8%.</p>
+        <div class="field"><label for="leaseApr">Lease rate as APR</label><input id="leaseApr" inputmode="decimal" value="4.80"><span class="unit">%</span></div>
+        <p class="seg-note" id="leaseRateNote"></p>
         <div class="field"><label for="acqFee">Acquisition fee</label><input id="acqFee" inputmode="decimal" value="895"><span class="unit">$</span></div>
         <div class="field"><label for="dispFee">Disposition fee</label><input id="dispFee" inputmode="decimal" value="395"><span class="unit">$</span></div>
         <div class="seg" role="group" aria-label="How sales tax is charged" id="segLeaseTax">
@@ -449,7 +455,7 @@
       <footer class="assump">
         <h3>Assumptions &amp; sources</h3>
         <ul>
-          <li><b>Lease math</b> is the standard formula: depreciation fee = (adjusted cap cost &minus; residual) &divide; term; rent charge = (adjusted cap cost + residual) &times; money factor. APR = money factor &times; 2400.</li>
+          <li><b>Lease math</b> is the standard formula: depreciation fee = (adjusted cap cost &minus; residual) &divide; term; rent charge = (adjusted cap cost + residual) &times; money factor. APR = money factor &times; 2400. The loan APR and the lease rate are separate, because automakers often price a loan and a lease differently, unless you tick &ldquo;Use this rate for the lease too.&rdquo;</li>
           <li><b>Depreciation</b> defaults to 20% in year one and 15% of the remaining value each year after &mdash; the common rule of thumb, applied smoothly month by month. Both figures are editable; used cars and trucks hold value better than the default.</li>
           <li><b>Sales tax</b> on a purchase is charged on the price less the trade-in allowance in most states, which the trade-in tax credit toggle controls. On a lease most states tax each monthly payment; a few tax the full selling price upfront.</li>
           <li><b>Starting figures</b> are ballpark 2026 numbers for a new vehicle &mdash; roughly $48k transacted, high-6% new-car APRs, ~57% residual at 36 months, $895 acquisition and $395 disposition fees, 12,000 miles a year at $0.25 per extra mile. They are conversation starters, not quotes: replace every one with the numbers on your own paperwork.</li>
@@ -458,6 +464,7 @@
         </ul>
         <h3 style="margin-top:16px">Version history</h3>
         <ul>
+          <li><b>v1.2</b> &mdash; Dec 15, 2026 &mdash; the loan APR and the lease rate are labelled as the separate rates they are, with notes saying so, and a &ldquo;use this rate for the lease too&rdquo; option links them when you have one rate for both.</li>
           <li><b>v1.1</b> &mdash; Dec 3, 2026 &mdash; the residual field now shows the depreciation it implies, how far it sits from your own curve, and what that difference is worth per month.</li>
           <li><b>v1.0</b> &mdash; Sep 19, 2026 &mdash; initial release: finance and lease models, shared inputs across both modes, underwater timeline, payment breakdowns, and a net-cost comparison.</li>
         </ul>
@@ -472,7 +479,7 @@
 "use strict";
 const $ = id => document.getElementById(id);
 
-const state = { mode: "fin", tradeTax: "yes", leaseTax: "mo" };
+const state = { mode: "fin", tradeTax: "yes", leaseTax: "mo", sameRate: false };
 
 /* ---------- helpers ---------- */
 const num = id => {
@@ -511,7 +518,7 @@ function readInputs() {
     docFee: num("docFee"), regFee: num("regFee"),
     finDown: num("finDown"), apr: num("apr"), finTerm: clampTerm("finTerm", 60),
     leaseDown: num("leaseDown"), leaseTerm: clampTerm("leaseTerm", 36),
-    residPct: num("residPct"), mf: num("mf"),
+    residPct: num("residPct"), mf: state.sameRate ? num("apr") / 2400 : num("mf"),
     acqFee: num("acqFee"), dispFee: num("dispFee"), leaseTaxUp: state.leaseTax === "up",
     milesAllowed: num("milesAllowed"), milesDriven: num("milesDriven"), perMile: num("perMile"),
     income: num("income"), running: num("running"),
@@ -1014,6 +1021,34 @@ $("leaseApr").addEventListener("input", () => {
   $("mf").value = Number.isFinite(v) && v >= 0 ? (v / 2400).toFixed(5) : "";
 });
 
+/* loan APR → lease rate, only while "use this rate for the lease too" is ticked.
+   The dealer's lease rate is kept aside and comes back when the box is cleared. */
+function syncRate() {
+  const on = !!state.sameRate, apr = num("apr");
+  document.querySelectorAll(".sameRate").forEach(cb => { cb.checked = on; });
+  $("mf").disabled = $("leaseApr").disabled = on;
+  if (on) {
+    $("leaseApr").value = apr.toFixed(2);
+    $("mf").value = (apr / 2400).toFixed(5);
+  }
+  $("finRateNote").textContent = on
+    ? `The lease uses this rate too: a money factor of ${(apr / 2400).toFixed(5)}.`
+    : "The rate on a car loan only. A lease has its own rate, on the Lease tab, because automakers often price the two differently.";
+  $("leaseRateNote").textContent = on
+    ? `Set from the ${apr.toFixed(2)}% Loan APR. Clear the box above to enter the dealer's lease rate instead.`
+    : "The lease's own interest rate, separate from the Loan APR. Money factor × 2400 = APR — dealers quote the factor because 0.00200 sounds smaller than 4.8%.";
+}
+document.querySelectorAll(".sameRate").forEach(cb => cb.addEventListener("change", () => {
+  state.sameRate = cb.checked;
+  if (cb.checked) state.mfKept = $("mf").value;
+  else if (state.mfKept !== undefined) {
+    $("mf").value = state.mfKept;
+    const v = parseFloat(state.mfKept);
+    $("leaseApr").value = Number.isFinite(v) && v >= 0 ? (v * 2400).toFixed(2) : "";
+  }
+  render();
+}));
+
 const TRADE_TAX_NOTE = {
   yes: "Most states tax the price less your trade-in allowance — a trade can be worth more than its sticker value because of it.",
   no:  "A handful of states (California and Virginia among them) tax the full price regardless of a trade.",
@@ -1024,6 +1059,7 @@ const LEASE_TAX_NOTE = {
 };
 
 function render() {
+  syncRate();
   const inp = readInputs();
   const fin = computeFinance(inp);
   const lea = computeLease(inp);
