@@ -43,14 +43,40 @@ itself and are editable — it's a planning tool, not lending advice.
 
 ---
 
+## [Car Finance or Lease Calculator](./CarFinanceLease/index.html)
+
+A single-file, client-side calculator that works out **financing and leasing
+the same car** from one set of inputs, then compares them on what each one
+actually costs you, not just the monthly payment. NO personal information is
+sent anywhere; your entries are saved to the browser's `localStorage`.
+
+**Live:** https://delatoas.github.io/CarFinanceLease/
+
+### Features
+
+- **Finance vs. Lease tabs** — each tab shows its own live payment, and the
+  car, trade-in, tax, fee and budget inputs stay put when you switch.
+- **Net-cost comparison** — both options over the lease term, crediting the
+  equity you keep when you finance, so a lower lease payment isn't mistaken
+  for a lower cost.
+- **Financing** — payment, total interest, a loan-balance vs. car-value chart
+  showing how long you'd owe more than the car is worth, and a 20/4/10
+  affordability check.
+- **Leasing** — the standard lease formula (depreciation + rent charge + tax),
+  money factor and APR as linked fields, due at signing, mileage overage,
+  buyout, and a check on whether the residual is generous.
+- Light/dark theme aware, responsive layout, no build step.
+
 ---
-## [Lunch Wheel](.\LunchWheel\index.html)
+
+## [Lunch Wheel](./LunchWheel/index.html)
 A fun wheel of fortune style wheel to decide what to have for lunch.  
 
 ---
 ## Disclaimer
 
-Everything on this site, including the Mortgage Affordability Calculator,
+Everything on this site, including the Mortgage Affordability and Car
+Finance or Lease calculators,
 is provided "as is," for informational and educational purposes only, with
 no warranty of any kind, express or implied — including no guarantee of
 accuracy, completeness, or fitness for any particular purpose. It is not
